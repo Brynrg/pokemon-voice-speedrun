@@ -12,11 +12,11 @@ export function UnlockModal({ open, onDismiss }: UnlockModalProps) {
 
   return (
     <section className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-label="Silhouette mode unlocked">
-      <div className={styles.modalCard}>
+      <div className={`${styles.modalCard} ${styles.stepped}`}>
         <h2 className={styles.title}>Silhouette Mode Unlocked!</h2>
         <p className={styles.subtitle}>Level 2 is now available from the start screen.</p>
         <div className={styles.actionRow}>
-          <button type="button" className={styles.actionButton} onClick={onDismiss}>
+          <button type="button" className={`${styles.actionButton} ${styles.stepped}`} onClick={onDismiss}>
             Dismiss
           </button>
         </div>

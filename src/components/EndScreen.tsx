@@ -18,24 +18,24 @@ export function EndScreen({
   onBackToStart,
 }: EndScreenProps) {
   return (
-    <section className={styles.shell}>
+    <section className={`${styles.shell} ${styles.stepped}`}>
       <header>
         <h1 className={styles.title}>Run Complete</h1>
         <p className={styles.subtitle}>Full 151 complete.</p>
       </header>
 
       <div className={styles.endBlock}>
-        <p className={styles.resultLine}>Final time: {finalTimeLabel}</p>
-        <p className={styles.resultLine}>Wrong tap penalties: {penaltyCount}</p>
-        <p className={styles.resultLine}>Penalty seconds: {penaltySecondsLabel}</p>
-        {unlockedThisRun ? <p className={styles.resultLine}>Silhouette Mode unlocked.</p> : null}
+        <p className={`${styles.resultLine} ${styles.stepped}`}>Final time: {finalTimeLabel}</p>
+        <p className={`${styles.resultLine} ${styles.stepped}`}>Wrong tap penalties: {penaltyCount}</p>
+        <p className={`${styles.resultLine} ${styles.stepped}`}>Penalty seconds: {penaltySecondsLabel}</p>
+        {unlockedThisRun ? <p className={`${styles.resultLine} ${styles.stepped}`}>Silhouette Mode unlocked.</p> : null}
       </div>
 
       <div className={styles.actionRow}>
-        <button type="button" className={styles.actionButton} onClick={onRestart}>
+        <button type="button" className={`${styles.actionButton} ${styles.stepped}`} onClick={onRestart}>
           Restart
         </button>
-        <button type="button" className={styles.secondaryButton} onClick={onBackToStart}>
+        <button type="button" className={`${styles.secondaryButton} ${styles.stepped}`} onClick={onBackToStart}>
           Back to Start
         </button>
       </div>

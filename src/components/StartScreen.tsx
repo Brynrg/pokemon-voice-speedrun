@@ -24,7 +24,7 @@ export function StartScreen({
   onStart,
 }: StartScreenProps) {
   return (
-    <section className={styles.shell}>
+    <section className={`${styles.shell} ${styles.stepped}`}>
       <header>
         <h1 className={styles.title}>Pokédex Speedrun</h1>
         <p className={styles.subtitle}>Name all 151 Gen 1 Pokémon as fast as possible.</p>
@@ -36,16 +36,16 @@ export function StartScreen({
           <div className={styles.levelList}>
             <button
               type="button"
-              className={`${styles.levelButton} ${difficulty === 1 ? styles.levelSelected : ""}`}
+              className={`${styles.levelButton} ${styles.stepped} ${difficulty === 1 ? styles.levelSelected : ""}`}
               onClick={() => onDifficultyChange(1)}
             >
               <strong>Level 1</strong>
-              <p className={styles.muted}>Full color image</p>
+              <p className={styles.muted}>Dot-matrix image</p>
             </button>
 
             <button
               type="button"
-              className={`${styles.levelButton} ${difficulty === 2 ? styles.levelSelected : ""} ${
+              className={`${styles.levelButton} ${styles.stepped} ${difficulty === 2 ? styles.levelSelected : ""} ${
                 !level2Unlocked ? styles.levelLocked : ""
               }`}
               onClick={() => onDifficultyChange(2)}
@@ -81,7 +81,7 @@ export function StartScreen({
         </div>
 
         <div className={styles.optionRow}>
-          <button type="button" className={styles.actionButton} onClick={onStart} disabled={isStarting}>
+          <button type="button" className={`${styles.actionButton} ${styles.stepped}`} onClick={onStart} disabled={isStarting}>
             {isStarting ? "Starting..." : "Start"}
           </button>
         </div>

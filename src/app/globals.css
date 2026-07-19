@@ -1,14 +1,50 @@
+/*
+ * "Dot Matrix: Live Cartridge RTA" visual identity.
+ *
+ * Exactly 5 palette values exist. Nothing else may be introduced as a color
+ * in idle/neutral UI. --dmg-accent is RESERVED: it may only be referenced by
+ * the correct-answer flash and the streak-milestone pulse (see
+ * ui.module.css .bezelConfirm / .pokeballMilestone). Any future feature that
+ * wants "an accent color" must reuse one of the 4 ramp shades instead of
+ * introducing a new hue.
+ */
 :root {
-  color-scheme: light;
-  --bg-1: #e8f6ff;
-  --bg-2: #fff8e8;
-  --ink: #0f2436;
-  --surface: rgba(255, 255, 255, 0.92);
-  --border: #b7cfde;
-  --accent: #0075b8;
-  --accent-2: #ff8b00;
-  --danger: #c32929;
-  --ok: #1d8a3f;
+  color-scheme: light dark;
+
+  --dmg-1: #0f380f; /* darkest */
+  --dmg-2: #306230;
+  --dmg-3: #8bac0f;
+  --dmg-4: #9bbc0f; /* lightest / "screen" */
+  --dmg-accent: #c23b22; /* reserved - see note above */
+
+  /* Fixed console-shell chrome (buttons, panels, borders). Does not swap
+     with OS theme - the plastic housing looks the same in light or dark. */
+  --shell-bg: var(--dmg-2);
+  --shell-face: var(--dmg-3);
+  --shell-border: var(--dmg-1);
+  --shell-fg: var(--dmg-4);
+  --shell-fg-dim: var(--dmg-1);
+
+  /* The LCD "screen" itself swaps which ramp endpoint is background vs lit
+     pixel depending on prefers-color-scheme - same 5 values both ways. This
+     block is the light-OS-theme mapping: an unlit, reflective DMG screen. */
+  --screen-bg: var(--dmg-4);
+  --screen-mid-a: var(--dmg-3);
+  --screen-mid-b: var(--dmg-2);
+  --screen-fg: var(--dmg-1);
+
+  --unit: 4px;
+  --font-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", "Liberation Mono", "Cascadia Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Backlit DMG screen: dark background, lit-green foreground. */
+    --screen-bg: var(--dmg-1);
+    --screen-mid-a: var(--dmg-2);
+    --screen-mid-b: var(--dmg-3);
+    --screen-fg: var(--dmg-4);
+  }
 }
 
 * {
@@ -20,9 +56,9 @@ body {
   padding: 0;
   margin: 0;
   min-height: 100%;
-  font-family: "Segoe UI", "Trebuchet MS", sans-serif;
-  color: var(--ink);
-  background: radial-gradient(circle at top left, var(--bg-2) 0%, var(--bg-1) 44%, #d8f8ec 100%);
+  font-family: var(--font-mono);
+  color: var(--shell-fg);
+  background: var(--shell-bg);
 }
 
 button,
@@ -32,4 +68,13 @@ input {
 
 a {
   color: inherit;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--dmg-1);
+}
+
+:focus-visible {
+  outline: calc(var(--unit) * 0.5) solid var(--dmg-4);
+  outline-offset: calc(var(--unit) * 0.5);
 }

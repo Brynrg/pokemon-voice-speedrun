@@ -7,13 +7,28 @@ import { StartScreen, type Difficulty } from "@/components/StartScreen";
 import { UnlockModal } from "@/components/UnlockModal";
 import styles from "@/components/ui.module.css";
 import { GEN1_POKEMON, type Gen1Pokemon } from "@/data/gen1";
+import { MicLevelMeter } from "@/lib/micLevel";
 import { normalize } from "@/lib/normalize";
-import { ensureImageLoadedById, preloadAllGen1 } from "@/lib/preload";
-import { getSilhouetteForId } from "@/lib/silhouette";
+import { getGen1ImageSrc, preloadAllGen1 } from "@/lib/preload";
+import { getDotMatrixForId, getSilhouetteForId } from "@/lib/silhouette";
 import type { SpeechStatus } from "@/lib/speech/SpeechProvider";
 import { WebSpeechProvider } from "@/lib/speech/WebSpeechProvider";
 import type { InputMode } from "@/components/TopBar";
 import type { TapOption } from "@/components/TapChoices";
+
+/** Streak counts that earn the larger accent milestone pulse instead of just
+ * the standard correct-answer flash. */
+function isStreakMilestone(streak: number): boolean {
+  return streak > 0 && (streak % 10 === 0 || streak % 25 === 0);
+}
+
+/** Resolves a Pokemon id through the shared dot-matrix pipeline for the
+ * given difficulty level - both levels quantize into the DMG ramp, so the
+ * output is always one of the 5 palette colors, never a raw full-color PNG. */
+function resolveProcessedImage(id: number, difficulty: Difficulty, cache: { dotMatrix: Map<number, string>; silhouette: Map<number, string> }): Promise<string> {
+  const src = getGen1ImageSrc(id);
+  return difficulty === 2 ? getSilhouetteForId(id, src, cache.silhouette) : getDotMatrixForId(id, src, cache.dotMatrix);
+}
 
 const TOTAL_POKEMON = 151;
 const LEVEL2_KEY = "pokedex_speedrun_level2_unlocked";
@@ -111,8 +126,18 @@ export default function Page() {
   const [unlockedThisRun, setUnlockedThisRun] = useState<boolean>(false);
   const [showUnlockModal, setShowUnlockModal] = useState<boolean>(false);
 
+  const [micLevel, setMicLevel] = useState<number>(0);
+  const [streak, setStreak] = useState<number>(0);
+  const [correctFlash, setCorrectFlash] = useState<boolean>(false);
+  const [milestonePulse, setMilestonePulse] = useState<boolean>(false);
+  const [wrongInvert, setWrongInvert] = useState<boolean>(false);
+
   const speechProviderRef = useRef<WebSpeechProvider | null>(null);
-  const silhouetteCacheRef = useRef<Map<number, string>>(new Map());
+  const micMeterRef = useRef<MicLevelMeter | null>(null);
+  const imageCacheRef = useRef<{ dotMatrix: Map<number, string>; silhouette: Map<number, string> }>({
+    dotMatrix: new Map(),
+    silhouette: new Map(),
+  });
 
   const runActiveRef = useRef<boolean>(false);
   const screenRef = useRef<Screen>("start");
@@ -127,9 +152,13 @@ export default function Page() {
   const acceptGateRef = useRef<number>(0);
   const rafRef = useRef<number>(0);
   const currentVariantsRef = useRef<Set<string>>(new Set());
+  const streakRef = useRef<number>(0);
 
   const shakeTimeoutRef = useRef<number | null>(null);
   const bannerTimeoutRef = useRef<number | null>(null);
+  const correctFlashTimeoutRef = useRef<number | null>(null);
+  const milestoneTimeoutRef = useRef<number | null>(null);
+  const wrongInvertTimeoutRef = useRef<number | null>(null);
 
   const currentPokemon = useMemo<Gen1Pokemon | null>(() => {
     if (screen !== "run") {
@@ -225,6 +254,26 @@ export default function Page() {
     screenRef.current = "end";
   }, [stopTicker]);
 
+  const triggerCorrectFlash = useCallback(() => {
+    setCorrectFlash(true);
+    if (correctFlashTimeoutRef.current) {
+      window.clearTimeout(correctFlashTimeoutRef.current);
+    }
+    correctFlashTimeoutRef.current = window.setTimeout(() => {
+      setCorrectFlash(false);
+    }, 200);
+  }, []);
+
+  const triggerMilestonePulse = useCallback(() => {
+    setMilestonePulse(true);
+    if (milestoneTimeoutRef.current) {
+      window.clearTimeout(milestoneTimeoutRef.current);
+    }
+    milestoneTimeoutRef.current = window.setTimeout(() => {
+      setMilestonePulse(false);
+    }, 280);
+  }, []);
+
   const acceptCurrent = useCallback(
     (acceptedName: string) => {
       if (!runActiveRef.current || screenRef.current !== "run") {
@@ -240,6 +289,17 @@ export default function Page() {
       setLastAcceptedName(acceptedName);
       setTranscript("");
 
+      // Reserved-accent trigger #1: correct-name confirmation. This is the
+      // ONLY other place (besides the milestone pulse below) allowed to
+      // reference --dmg-accent.
+      const nextStreak = streakRef.current + 1;
+      streakRef.current = nextStreak;
+      setStreak(nextStreak);
+      triggerCorrectFlash();
+      if (isStreakMilestone(nextStreak)) {
+        triggerMilestonePulse();
+      }
+
       const nextIndex = indexRef.current + 1;
       if (nextIndex >= TOTAL_POKEMON) {
         finishRun();
@@ -249,7 +309,7 @@ export default function Page() {
       indexRef.current = nextIndex;
       setIndex(nextIndex);
     },
-    [finishRun],
+    [finishRun, triggerCorrectFlash, triggerMilestonePulse],
   );
 
   useEffect(() => {
@@ -292,6 +352,12 @@ export default function Page() {
     speechProviderRef.current = provider;
     setSpeechSupported(provider.supported);
 
+    const meter = new MicLevelMeter();
+    micMeterRef.current = meter;
+    meter.setOnLevel((level) => {
+      setMicLevel(level);
+    });
+
     provider.setCallbacks({
       onInterim: (text) => {
         if (!runActiveRef.current || modeRef.current !== "voice" || screenRef.current !== "run") {
@@ -331,12 +397,23 @@ export default function Page() {
 
     return () => {
       provider.destroy();
+      meter.stop();
+      micMeterRef.current = null;
       stopTicker();
       if (shakeTimeoutRef.current) {
         window.clearTimeout(shakeTimeoutRef.current);
       }
       if (bannerTimeoutRef.current) {
         window.clearTimeout(bannerTimeoutRef.current);
+      }
+      if (correctFlashTimeoutRef.current) {
+        window.clearTimeout(correctFlashTimeoutRef.current);
+      }
+      if (milestoneTimeoutRef.current) {
+        window.clearTimeout(milestoneTimeoutRef.current);
+      }
+      if (wrongInvertTimeoutRef.current) {
+        window.clearTimeout(wrongInvertTimeoutRef.current);
       }
     };
   }, [acceptCurrent, stopTicker, switchToTapMode]);
@@ -349,6 +426,23 @@ export default function Page() {
       setDifficulty(1);
     }
   }, []);
+
+  // Grafted mic meter: only listens while voice mode is actually active
+  // during a run. Uses its own getUserMedia stream (separate from the Web
+  // Speech recognizer) purely to drive the VU-style segment bar.
+  useEffect(() => {
+    const meter = micMeterRef.current;
+    if (!meter) {
+      return;
+    }
+
+    if (screen === "run" && mode === "voice") {
+      void meter.start();
+    } else {
+      meter.stop();
+      setMicLevel(0);
+    }
+  }, [screen, mode]);
 
   useEffect(() => {
     if (screen !== "run" || !currentPokemon) {
@@ -369,16 +463,7 @@ export default function Page() {
     setImageReady(false);
 
     const loadCurrent = async () => {
-      const baseSrc = await ensureImageLoadedById(currentPokemon.id);
-      let nextSrc = baseSrc;
-
-      if (localDifficulty === 2) {
-        try {
-          nextSrc = await getSilhouetteForId(currentPokemon.id, baseSrc, silhouetteCacheRef.current);
-        } catch {
-          nextSrc = baseSrc;
-        }
-      }
+      const nextSrc = await resolveProcessedImage(currentPokemon.id, localDifficulty, imageCacheRef.current);
 
       if (cancelled) {
         return;
@@ -392,11 +477,7 @@ export default function Page() {
 
     const nextId = order[index + 1];
     if (nextId) {
-      void ensureImageLoadedById(nextId).then((src) => {
-        if (localDifficulty === 2) {
-          void getSilhouetteForId(nextId, src, silhouetteCacheRef.current).catch(() => undefined);
-        }
-      });
+      void resolveProcessedImage(nextId, localDifficulty, imageCacheRef.current);
     }
 
     return () => {
@@ -423,14 +504,7 @@ export default function Page() {
       preloadAllGen1(ids);
 
       const firstId = ids[0];
-      const firstSrc = await ensureImageLoadedById(firstId);
-      if (difficultyToUse === 2) {
-        try {
-          await getSilhouetteForId(firstId, firstSrc, silhouetteCacheRef.current);
-        } catch {
-          // Keep base image fallback.
-        }
-      }
+      await resolveProcessedImage(firstId, difficultyToUse, imageCacheRef.current);
 
       setOrder(ids);
       orderRef.current = ids;
@@ -441,6 +515,12 @@ export default function Page() {
       setPenaltyCount(0);
       penaltyMsRef.current = 0;
       penaltyCountRef.current = 0;
+
+      streakRef.current = 0;
+      setStreak(0);
+      setCorrectFlash(false);
+      setMilestonePulse(false);
+      setWrongInvert(false);
 
       setRunDifficulty(difficultyToUse);
       runDifficultyRef.current = difficultyToUse;
@@ -529,12 +609,25 @@ export default function Page() {
         return next;
       });
 
+      streakRef.current = 0;
+      setStreak(0);
+
       setTapShake(true);
       if (shakeTimeoutRef.current) {
         window.clearTimeout(shakeTimeoutRef.current);
       }
       shakeTimeoutRef.current = window.setTimeout(() => {
         setTapShake(false);
+      }, 130);
+
+      // Reserved-accent rule does not apply here: wrong/timeout feedback is
+      // a brief polarity inversion, never a new color.
+      setWrongInvert(true);
+      if (wrongInvertTimeoutRef.current) {
+        window.clearTimeout(wrongInvertTimeoutRef.current);
+      }
+      wrongInvertTimeoutRef.current = window.setTimeout(() => {
+        setWrongInvert(false);
       }, 130);
     },
     [acceptCurrent],
@@ -569,7 +662,9 @@ export default function Page() {
     }
   }, [clearBanner, switchToTapMode]);
 
-  const progressLabel = `${Math.min(index + 1, TOTAL_POKEMON)} / ${TOTAL_POKEMON}`;
+  // Zero-padded so every character stays aligned with the "888 / 888" ghost
+  // layer behind it (see SegmentedDigits).
+  const progressLabel = `${String(Math.min(index + 1, TOTAL_POKEMON)).padStart(3, "0")} / ${TOTAL_POKEMON}`;
 
   return (
     <main className={styles.page}>
@@ -590,10 +685,12 @@ export default function Page() {
         <RunScreen
           timerLabel={formatMs(timerMs)}
           progressLabel={progressLabel}
+          completedCount={index}
           mode={mode}
           canUseVoice={speechSupported}
           micStatus={micStatus}
           micDetail={micDetail}
+          micLevel={micLevel}
           difficulty={runDifficulty}
           banner={banner}
           imageSrc={imageSrc}
@@ -603,6 +700,10 @@ export default function Page() {
           lastAcceptedName={lastAcceptedName}
           tapOptions={tapOptions}
           tapShake={tapShake}
+          streak={streak}
+          correctFlash={correctFlash}
+          milestonePulse={milestonePulse}
+          wrongInvert={wrongInvert}
           onToggleMode={() => {
             void onToggleMode();
           }}

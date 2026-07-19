@@ -1,4 +1,5 @@
 import { PokemonStage } from "@/components/PokemonStage";
+import { ProgressGrid } from "@/components/ProgressGrid";
 import { TapChoices, type TapOption } from "@/components/TapChoices";
 import { TopBar, type InputMode } from "@/components/TopBar";
 import { VoiceHUD } from "@/components/VoiceHUD";
@@ -8,10 +9,12 @@ import type { SpeechStatus } from "@/lib/speech/SpeechProvider";
 type RunScreenProps = {
   timerLabel: string;
   progressLabel: string;
+  completedCount: number;
   mode: InputMode;
   canUseVoice: boolean;
   micStatus: SpeechStatus;
   micDetail?: string;
+  micLevel: number;
   difficulty: 1 | 2;
   banner: string;
   imageSrc: string | null;
@@ -21,6 +24,10 @@ type RunScreenProps = {
   lastAcceptedName: string;
   tapOptions: TapOption[];
   tapShake: boolean;
+  streak: number;
+  correctFlash: boolean;
+  milestonePulse: boolean;
+  wrongInvert: boolean;
   onToggleMode: () => void;
   onTapChoice: (id: number) => void;
 };
@@ -28,10 +35,12 @@ type RunScreenProps = {
 export function RunScreen({
   timerLabel,
   progressLabel,
+  completedCount,
   mode,
   canUseVoice,
   micStatus,
   micDetail,
+  micLevel,
   difficulty,
   banner,
   imageSrc,
@@ -41,11 +50,15 @@ export function RunScreen({
   lastAcceptedName,
   tapOptions,
   tapShake,
+  streak,
+  correctFlash,
+  milestonePulse,
+  wrongInvert,
   onToggleMode,
   onTapChoice,
 }: RunScreenProps) {
   return (
-    <section className={styles.shell}>
+    <section className={`${styles.shell} ${styles.stepped}`}>
       <TopBar
         timerLabel={timerLabel}
         progressLabel={progressLabel}
@@ -53,13 +66,24 @@ export function RunScreen({
         canUseVoice={canUseVoice}
         micStatus={micStatus}
         micDetail={micDetail}
+        micLevel={micLevel}
         difficulty={difficulty}
         onToggleMode={onToggleMode}
       />
 
-      {banner ? <div className={styles.banner}>{banner}</div> : null}
+      <ProgressGrid completed={completedCount} />
 
-      <PokemonStage imageSrc={imageSrc} ready={imageReady} alt={imageAlt} />
+      {banner ? <div className={`${styles.banner} ${styles.stepped}`}>{banner}</div> : null}
+
+      <PokemonStage
+        imageSrc={imageSrc}
+        ready={imageReady}
+        alt={imageAlt}
+        streak={streak}
+        correctFlash={correctFlash}
+        milestonePulse={milestonePulse}
+        wrongInvert={wrongInvert}
+      />
 
       <div className={styles.bottomRow}>
         {mode === "voice" ? (

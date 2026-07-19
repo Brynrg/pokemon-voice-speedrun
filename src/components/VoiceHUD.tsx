@@ -7,9 +7,9 @@ type VoiceHUDProps = {
 
 export function VoiceHUD({ transcript, lastAcceptedName }: VoiceHUDProps) {
   return (
-    <section className={styles.voiceHud}>
+    <section className={`${styles.voiceHud} ${styles.stepped}`}>
       <p className={styles.hudLine}>Live transcript: {transcript || "..."}</p>
-      {lastAcceptedName ? <div className={styles.toast}>Accepted: {lastAcceptedName}</div> : null}
+      {lastAcceptedName ? <div className={`${styles.toast} ${styles.stepped}`}>Accepted: {lastAcceptedName}</div> : null}
     </section>
   );
 }

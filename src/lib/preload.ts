@@ -30,9 +30,3 @@ export function preloadAllGen1(ids: number[]): void {
     void preloadImage(getGen1ImageSrc(id));
   }
 }
-
-export async function ensureImageLoadedById(id: number): Promise<string> {
-  const src = getGen1ImageSrc(id);
-  await preloadImage(src);
-  return src;
-}

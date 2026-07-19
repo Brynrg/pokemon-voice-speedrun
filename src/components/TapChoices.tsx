@@ -13,10 +13,15 @@ type TapChoicesProps = {
 
 export function TapChoices({ options, shake, onChoose }: TapChoicesProps) {
   return (
-    <section className={`${styles.tapPanel} ${shake ? styles.shake : ""}`}>
+    <section className={`${styles.tapPanel} ${styles.stepped} ${shake ? styles.shake : ""}`}>
       <div className={styles.choices}>
         {options.map((option) => (
-          <button key={option.id} type="button" className={styles.choiceButton} onClick={() => onChoose(option.id)}>
+          <button
+            key={option.id}
+            type="button"
+            className={`${styles.choiceButton} ${styles.stepped}`}
+            onClick={() => onChoose(option.id)}
+          >
             {option.name}
           </button>
         ))}

@@ -1,3 +1,5 @@
+import { MicMeter } from "@/components/MicMeter";
+import { SegmentedDigits } from "@/components/SegmentedDigits";
 import styles from "@/components/ui.module.css";
 import type { SpeechStatus } from "@/lib/speech/SpeechProvider";
 
@@ -10,6 +12,7 @@ type TopBarProps = {
   canUseVoice: boolean;
   micStatus: SpeechStatus;
   micDetail?: string;
+  micLevel: number;
   difficulty: 1 | 2;
   onToggleMode: () => void;
 };
@@ -38,35 +41,42 @@ export function TopBar({
   canUseVoice,
   micStatus,
   micDetail,
+  micLevel,
   difficulty,
   onToggleMode,
 }: TopBarProps) {
+  const listening = micStatus === "listening";
+  const micIsVoiceMode = mode === "voice";
+
   return (
     <section className={styles.topBar}>
-      <article className={styles.metric}>
-        <span>Timer (elapsed + penalties)</span>
-        <strong>{timerLabel}</strong>
+      <article className={`${styles.metric} ${styles.stepped}`}>
+        <span>Timer</span>
+        <SegmentedDigits value={timerLabel} ghost="88:88.88" ariaLabel={`Elapsed time ${timerLabel}`} />
       </article>
 
-      <article className={styles.metric}>
-        <span>Progress</span>
-        <strong>{progressLabel}</strong>
+      <article className={`${styles.metric} ${styles.stepped}`}>
+        <span>Dex Progress</span>
+        <SegmentedDigits value={progressLabel} ghost="888 / 888" ariaLabel={`Progress ${progressLabel}`} />
       </article>
 
-      <article className={`${styles.metric} ${styles.modeCard}`}>
+      <article className={`${styles.metric} ${styles.stepped} ${styles.modeCard}`}>
         <div>
           <span>Mode</span>
-          <strong>{mode.toUpperCase()}</strong>
+          <strong className={styles.modeValue}>{mode.toUpperCase()}</strong>
           <div>
-            Mic: {" "}
-            <span className={micStatus === "listening" ? styles.statusOk : micStatus === "denied" ? styles.statusBad : ""}>
-              {micLabel(micStatus, micDetail)}
-            </span>
+            Mic: <span className={listening ? styles.statusOk : micStatus === "denied" ? styles.statusBad : ""}>{micLabel(micStatus, micDetail)}</span>
           </div>
+          {micIsVoiceMode ? <MicMeter level={micLevel} active={listening} /> : null}
           <div>Difficulty: L{difficulty}</div>
         </div>
 
-        <button type="button" className={styles.modeButton} onClick={onToggleMode} disabled={!canUseVoice && mode === "tap"}>
+        <button
+          type="button"
+          className={`${styles.modeButton} ${styles.stepped}`}
+          onClick={onToggleMode}
+          disabled={!canUseVoice && mode === "tap"}
+        >
           {mode === "voice" ? "Use TAP" : "Use VOICE"}
         </button>
       </article>
