@@ -228,7 +228,6 @@
   color: var(--dmg-4);
   background: var(--dmg-1);
 }
-
 /* ---------- digit readout: ghost + live layers ---------- */
 
 .digitWrap {
