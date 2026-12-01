@@ -33,6 +33,9 @@ function resolveProcessedImage(id: number, difficulty: Difficulty, cache: { dotM
 const TOTAL_POKEMON = 151;
 const LEVEL2_KEY = "pokedex_speedrun_level2_unlocked";
 
+/** How long the "+1s" penalty badge stays visible near the timer. */
+const PENALTY_FLASH_MS = 700;
+
 const POKEMON_BY_ID = new Map<number, Gen1Pokemon>(GEN1_POKEMON.map((pokemon) => [pokemon.id, pokemon]));
 
 type Screen = "start" | "run" | "end";
@@ -118,6 +121,7 @@ export default function Page() {
   const [timerMs, setTimerMs] = useState<number>(0);
   const [penaltyMs, setPenaltyMs] = useState<number>(0);
   const [penaltyCount, setPenaltyCount] = useState<number>(0);
+  const [penaltyFlash, setPenaltyFlash] = useState<boolean>(false);
 
   const [finalTimeMs, setFinalTimeMs] = useState<number>(0);
   const [finalPenaltyMs, setFinalPenaltyMs] = useState<number>(0);
@@ -159,6 +163,7 @@ export default function Page() {
   const correctFlashTimeoutRef = useRef<number | null>(null);
   const milestoneTimeoutRef = useRef<number | null>(null);
   const wrongInvertTimeoutRef = useRef<number | null>(null);
+  const penaltyFlashTimeoutRef = useRef<number | null>(null);
 
   const currentPokemon = useMemo<Gen1Pokemon | null>(() => {
     if (screen !== "run") {
@@ -415,6 +420,9 @@ export default function Page() {
       if (wrongInvertTimeoutRef.current) {
         window.clearTimeout(wrongInvertTimeoutRef.current);
       }
+      if (penaltyFlashTimeoutRef.current) {
+        window.clearTimeout(penaltyFlashTimeoutRef.current);
+      }
     };
   }, [acceptCurrent, stopTicker, switchToTapMode]);
 
@@ -629,6 +637,15 @@ export default function Page() {
       wrongInvertTimeoutRef.current = window.setTimeout(() => {
         setWrongInvert(false);
       }, 130);
+
+      // Make the folded-in penalty visible: brief "+1s" badge near the timer.
+      setPenaltyFlash(true);
+      if (penaltyFlashTimeoutRef.current) {
+        window.clearTimeout(penaltyFlashTimeoutRef.current);
+      }
+      penaltyFlashTimeoutRef.current = window.setTimeout(() => {
+        setPenaltyFlash(false);
+      }, PENALTY_FLASH_MS);
     },
     [acceptCurrent],
   );
@@ -704,6 +721,7 @@ export default function Page() {
           correctFlash={correctFlash}
           milestonePulse={milestonePulse}
           wrongInvert={wrongInvert}
+          penaltyFlash={penaltyFlash}
           onToggleMode={() => {
             void onToggleMode();
           }}

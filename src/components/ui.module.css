@@ -210,6 +210,25 @@
   opacity: 0.75;
 }
 
+/* One-line hint under "Mic: idle" when no microphone is available. */
+.micHint {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+/* Brief "+1s" badge beside the timer when a penalty folds into elapsed.
+ * Polarity-inverted text like .toast — no new color, no --dmg-accent. */
+.penaltyFlash {
+  display: inline-block;
+  margin-top: calc(var(--unit) * 0.5);
+  padding: 0 calc(var(--unit) * 1);
+  font-size: clamp(0.8rem, 2vw, 1rem);
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--dmg-4);
+  background: var(--dmg-1);
+}
+
 /* ---------- digit readout: ghost + live layers ---------- */
 
 .digitWrap {

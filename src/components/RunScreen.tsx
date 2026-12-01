@@ -28,6 +28,7 @@ type RunScreenProps = {
   correctFlash: boolean;
   milestonePulse: boolean;
   wrongInvert: boolean;
+  penaltyFlash: boolean;
   onToggleMode: () => void;
   onTapChoice: (id: number) => void;
 };
@@ -54,6 +55,7 @@ export function RunScreen({
   correctFlash,
   milestonePulse,
   wrongInvert,
+  penaltyFlash,
   onToggleMode,
   onTapChoice,
 }: RunScreenProps) {
@@ -68,6 +70,7 @@ export function RunScreen({
         micDetail={micDetail}
         micLevel={micLevel}
         difficulty={difficulty}
+        penaltyFlash={penaltyFlash}
         onToggleMode={onToggleMode}
       />
 

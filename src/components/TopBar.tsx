@@ -14,6 +14,7 @@ type TopBarProps = {
   micDetail?: string;
   micLevel: number;
   difficulty: 1 | 2;
+  penaltyFlash: boolean;
   onToggleMode: () => void;
 };
 
@@ -43,6 +44,7 @@ export function TopBar({
   micDetail,
   micLevel,
   difficulty,
+  penaltyFlash,
   onToggleMode,
 }: TopBarProps) {
   const listening = micStatus === "listening";
@@ -53,10 +55,11 @@ export function TopBar({
       <article className={`${styles.metric} ${styles.stepped}`}>
         <span>Timer</span>
         <SegmentedDigits value={timerLabel} ghost="88:88.88" ariaLabel={`Elapsed time ${timerLabel}`} />
+        {penaltyFlash ? <span className={styles.penaltyFlash}>+1s</span> : null}
       </article>
 
       <article className={`${styles.metric} ${styles.stepped}`}>
-        <span>Dex Progress</span>
+        <span>Question</span>
         <SegmentedDigits value={progressLabel} ghost="888 / 888" ariaLabel={`Progress ${progressLabel}`} />
       </article>
 
@@ -67,6 +70,7 @@ export function TopBar({
           <div>
             Mic: <span className={listening ? styles.statusOk : micStatus === "denied" ? styles.statusBad : ""}>{micLabel(micStatus, micDetail)}</span>
           </div>
+          {!canUseVoice ? <div className={styles.micHint}>Allow microphone for VOICE, or use TAP</div> : null}
           {micIsVoiceMode ? <MicMeter level={micLevel} active={listening} /> : null}
           <div>Difficulty: L{difficulty}</div>
         </div>
